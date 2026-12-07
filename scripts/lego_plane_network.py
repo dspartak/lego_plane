@@ -161,12 +161,12 @@ if (plate_type == 1) {
             if (add_uvs) {
                 float u0 = (xs[i] + hx) / plate_x;
                 float u1 = (xs[i + 1] + hx) / plate_x;
-                float w0 = (zs[j] + hz) / plate_z;
-                float w1 = (zs[j + 1] + hz) / plate_z;
-                setvertexattrib(0, "uv", pr, 0, set(u0, w0, 0.0));
-                setvertexattrib(0, "uv", pr, 1, set(u1, w0, 0.0));
-                setvertexattrib(0, "uv", pr, 2, set(u1, w1, 0.0));
-                setvertexattrib(0, "uv", pr, 3, set(u0, w1, 0.0));
+                float v0 = (hz - zs[j]) / plate_z;
+                float v1 = (hz - zs[j + 1]) / plate_z;
+                setvertexattrib(0, "uv", pr, 0, set(u0, v0, 0.0));
+                setvertexattrib(0, "uv", pr, 1, set(u1, v0, 0.0));
+                setvertexattrib(0, "uv", pr, 2, set(u1, v1, 0.0));
+                setvertexattrib(0, "uv", pr, 3, set(u0, v1, 0.0));
             }
         }
     }
@@ -189,8 +189,10 @@ if (plate_type == 1) {
         for (int i = 0; i < n_x - 1; i++) {
             float u0 = (xs[i] + hx) / plate_x;
             float u1 = (xs[i + 1] + hx) / plate_x;
-            float w0 = (zs[j] + hz) / plate_z;
-            float w1 = (zs[j + 1] + hz) / plate_z;
+            float v0_top = (hz - zs[j]) / plate_z;
+            float v1_top = (hz - zs[j + 1]) / plate_z;
+            float v0_bot = (zs[j] + hz) / plate_z;
+            float v1_bot = (zs[j + 1] + hz) / plate_z;
 
             // Top quad (+Y normal: clockwise from +Y)
             int pt00 = top_pts[j * n_x + i];
@@ -206,10 +208,10 @@ if (plate_type == 1) {
             setprimgroup(0, "plane_base", pr_top, 1);
 
             if (add_uvs) {
-                setvertexattrib(0, "uv", pr_top, 0, set(u0, w0, 0.0));
-                setvertexattrib(0, "uv", pr_top, 1, set(u1, w0, 0.0));
-                setvertexattrib(0, "uv", pr_top, 2, set(u1, w1, 0.0));
-                setvertexattrib(0, "uv", pr_top, 3, set(u0, w1, 0.0));
+                setvertexattrib(0, "uv", pr_top, 0, set(u0, v0_top, 0.0));
+                setvertexattrib(0, "uv", pr_top, 1, set(u1, v0_top, 0.0));
+                setvertexattrib(0, "uv", pr_top, 2, set(u1, v1_top, 0.0));
+                setvertexattrib(0, "uv", pr_top, 3, set(u0, v1_top, 0.0));
             }
 
             // Bottom quad (-Y normal, reversed winding)
@@ -226,10 +228,10 @@ if (plate_type == 1) {
             setprimgroup(0, "plane_base", pr_bot, 1);
 
             if (add_uvs) {
-                setvertexattrib(0, "uv", pr_bot, 0, set(u0, w0, 0.0));
-                setvertexattrib(0, "uv", pr_bot, 1, set(u0, w1, 0.0));
-                setvertexattrib(0, "uv", pr_bot, 2, set(u1, w1, 0.0));
-                setvertexattrib(0, "uv", pr_bot, 3, set(u1, w0, 0.0));
+                setvertexattrib(0, "uv", pr_bot, 0, set(u0, v0_bot, 0.0));
+                setvertexattrib(0, "uv", pr_bot, 1, set(u0, v1_bot, 0.0));
+                setvertexattrib(0, "uv", pr_bot, 2, set(u1, v1_bot, 0.0));
+                setvertexattrib(0, "uv", pr_bot, 3, set(u1, v0_bot, 0.0));
             }
         }
     }
@@ -276,12 +278,12 @@ if (plate_type == 1) {
         setprimgroup(0, "plane_base", pr, 1);
 
         if (add_uvs) {
-            float u0 = (xs[i] + hx) / plate_x;
-            float u1 = (xs[i + 1] + hx) / plate_x;
-            setvertexattrib(0, "uv", pr, 0, set(u1, 0.0, 0.0));
-            setvertexattrib(0, "uv", pr, 1, set(u1, v_h, 0.0));
-            setvertexattrib(0, "uv", pr, 2, set(u0, v_h, 0.0));
-            setvertexattrib(0, "uv", pr, 3, set(u0, 0.0, 0.0));
+            float bu0 = 1.0 - (xs[i] + hx) / plate_x;
+            float bu1 = 1.0 - (xs[i + 1] + hx) / plate_x;
+            setvertexattrib(0, "uv", pr, 0, set(bu1, 0.0, 0.0));
+            setvertexattrib(0, "uv", pr, 1, set(bu1, v_h, 0.0));
+            setvertexattrib(0, "uv", pr, 2, set(bu0, v_h, 0.0));
+            setvertexattrib(0, "uv", pr, 3, set(bu0, 0.0, 0.0));
         }
     }
 
@@ -301,12 +303,12 @@ if (plate_type == 1) {
         setprimgroup(0, "plane_base", pr, 1);
 
         if (add_uvs) {
-            float w0 = (zs[j] + hz) / plate_z;
-            float w1 = (zs[j + 1] + hz) / plate_z;
-            setvertexattrib(0, "uv", pr, 0, set(w1, 0.0, 0.0));
-            setvertexattrib(0, "uv", pr, 1, set(w1, v_h, 0.0));
-            setvertexattrib(0, "uv", pr, 2, set(w0, v_h, 0.0));
-            setvertexattrib(0, "uv", pr, 3, set(w0, 0.0, 0.0));
+            float ru0 = 1.0 - (zs[j] + hz) / plate_z;
+            float ru1 = 1.0 - (zs[j + 1] + hz) / plate_z;
+            setvertexattrib(0, "uv", pr, 0, set(ru1, 0.0, 0.0));
+            setvertexattrib(0, "uv", pr, 1, set(ru1, v_h, 0.0));
+            setvertexattrib(0, "uv", pr, 2, set(ru0, v_h, 0.0));
+            setvertexattrib(0, "uv", pr, 3, set(ru0, 0.0, 0.0));
         }
     }
 
@@ -453,7 +455,7 @@ for (int k = 0; k < segs; k++) {
     addvertex(0, top_pr, pts[top_row + k]);
     if (add_uvs) {
         float ang = two_pi * float(k) / float(segs);
-        setvertexattrib(0, "uv", top_pr, k, set(0.5 + 0.5 * cos(ang), 0.5 + 0.5 * sin(ang), 0.0));
+        setvertexattrib(0, "uv", top_pr, k, set(0.5 + 0.5 * cos(ang), 0.5 - 0.5 * sin(ang), 0.0));
     }
 }
 setprimgroup(0, "lego_studs", top_pr, 1);
@@ -502,6 +504,11 @@ for (int iz = 0; iz < nz; iz++) {
         setpointattrib(0, "stud_iz", pt, iz);
         setpointattrib(0, "stud_id", pt, idx);
         setpointattrib(0, "orient", pt, id_orient);
+        float plate_x = detail(0, "plate_x");
+        float plate_z = detail(0, "plate_z");
+        float u_pt = (px + 0.5 * plate_x) / max(1e-5, plate_x);
+        float v_pt = (0.5 * plate_z - pz) / max(1e-5, plate_z);
+        setpointattrib(0, "uv", pt, set(u_pt, v_pt, 0.0));
 
         float sc = 1.0;
         if (jitter > 0.0001) {
@@ -539,6 +546,21 @@ else if (preset == 8) col = set(0.07, 0.07, 0.08); // Black
 else if (preset == 9) col = chv("custom_color");   // Custom Color
 
 @Cd = col;
+"""
+
+
+# ==============================================================================
+# VEX KERNEL 6: Seamless Top-Down Planar UV Projection for Unpacked Studs (Vertex Wrangle)
+# ==============================================================================
+VEX_PROJECT_STUD_UVS = r"""// Project top-down planar UVs matching the baseplate (+X = +U, -Z = +V)
+if (!chi("add_uvs") || chi("pack_studs")) {
+    return;
+}
+float plate_x = max(1e-5, detail(1, "plate_x"));
+float plate_z = max(1e-5, detail(1, "plate_z"));
+float hx = 0.5 * plate_x;
+float hz = 0.5 * plate_z;
+v@uv = set((@P.x + hx) / plate_x, (hz - @P.z) / plate_z, 0.0);
 """
 
 
@@ -1093,10 +1115,24 @@ def build_lego_plane_subnet(parent_geo, node_name="lego_plane"):
     copy_studs.setInput(1, stud_pts)
     _set_expr(copy_studs, "pack", 'ch("../pack_studs")')
 
+    # 5b. Project seamless top-down planar UVs onto unpacked studs (matches baseplate UVs)
+    stud_uv_proj = subnet.createNode("attribwrangle", "project_stud_uvs")
+    stud_uv_proj.setInput(0, copy_studs)
+    stud_uv_proj.setInput(1, layout_wrangle)
+    _set_parm(stud_uv_proj, "class", 3)  # Vertex
+    _set_parm(stud_uv_proj, "snippet", VEX_PROJECT_STUD_UVS)
+    _add_spare_links(
+        stud_uv_proj,
+        [
+            ("add_uvs", "int", 'ch("../add_uvs")'),
+            ("pack_studs", "int", 'ch("../pack_studs")'),
+        ],
+    )
+
     # 6. Merge Base + Studs
     merge_all = subnet.createNode("merge", "merge_lego_plane")
     merge_all.setInput(0, base_normals)
-    merge_all.setInput(1, copy_studs)
+    merge_all.setInput(1, stud_uv_proj)
 
     # 7. Pivot Shift + Plane Orientation (XZ / XY / YZ)
     xform_out = subnet.createNode("xform", "apply_pivot_and_orient")

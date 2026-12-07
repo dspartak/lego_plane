@@ -67,6 +67,39 @@ def _check_outward_normals(geo, label, expect_flat_base=False):
         _assert(back_prim.normal()[2] < -0.9, f"[{label}] 3D Base -Z face normal should face -Z, got {back_prim.normal()}")
 
 
+def _check_uv_orientation(prim, label):
+    """Verify right-handed non-mirrored UV orientation: dot(cross(dP/du, dP/dv), N) > 0."""
+    verts = list(prim.vertices())
+    _assert(len(verts) >= 3, f"[{label}] Prim has fewer than 3 vertices")
+    p0 = verts[0].point().position()
+    uv0 = verts[0].attribValue("uv")
+    n = prim.normal()
+    # Find a non-degenerate triangle in the polygon
+    for k in range(1, len(verts) - 1):
+        p1 = verts[k].point().position()
+        p2 = verts[k + 1].point().position()
+        uv1 = verts[k].attribValue("uv")
+        uv2 = verts[k + 1].attribValue("uv")
+        e1 = p1 - p0
+        e2 = p2 - p0
+        du1 = uv1[0] - uv0[0]
+        dv1 = uv1[1] - uv0[1]
+        du2 = uv2[0] - uv0[0]
+        dv2 = uv2[1] - uv0[1]
+        det = du1 * dv2 - du2 * dv1
+        if abs(det) > 1e-9:
+            dp_du = (e1 * dv2 - e2 * dv1) / det
+            dp_dv = (e2 * du1 - e1 * du2) / det
+            cross = dp_du.cross(dp_dv)
+            handed = cross.dot(n)
+            _assert(
+                handed > 0.0,
+                f"[{label}] Mirrored UVs detected! dot(dP/du x dP/dv, N) = {handed:.6f} (dP/du={dp_du}, dP/dv={dp_dv}, N={n})",
+            )
+            return
+    raise AssertionError(f"[{label}] Degenerate UVs on prim {prim.number()}")
+
+
 def run_tests():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
@@ -249,9 +282,55 @@ def run_tests():
     _assert(bb_yz.maxvec()[0] > 0.05 and _approx(bb_yz.minvec()[0], 0.0, 1e-4), f"YZ plane should protrude +X, got X={bb_yz.minvec()[0]}..{bb_yz.maxvec()[0]}")
     print("  PASS: pivot modes, XY/YZ orientation, and scale jitter all verified!")
 
+    # ------------------------------------------------------------------
+    # TEST 10: UV Orientation (Non-Mirrored From Above + All Faces + Stud Alignment)
+    # ------------------------------------------------------------------
+    print("[TEST 10] UV Orientation (non-mirrored top-down UVs on plate, flat plane, studs, and XY wall)...")
+    node.parm("orient_plane").set(0)
+    node.parm("pivot_mode").set(0)
+    node.parm("plate_type").set(0)
+    node.parm("plate_bevel").set(0)
+    node.parm("stud_scale_jitter").set(0.0)
+    node.parm("pack_studs").set(0)
+    geo_uv = node.geometry()
+    _check_no_errors(node, "Test 10 UV 3D Plate")
+    base_grp = geo_uv.findPrimGroup("plane_base")
+    stud_grp = geo_uv.findPrimGroup("lego_studs")
+    _check_uv_orientation(max(base_grp.prims(), key=lambda p: p.boundingBox().center()[1]), "3D Plate Top (+Y)")
+    _check_uv_orientation(min(base_grp.prims(), key=lambda p: p.boundingBox().center()[1]), "3D Plate Bottom (-Y)")
+    _check_uv_orientation(max(base_grp.prims(), key=lambda p: p.boundingBox().center()[2]), "3D Plate Front (+Z)")
+    _check_uv_orientation(min(base_grp.prims(), key=lambda p: p.boundingBox().center()[2]), "3D Plate Back (-Z)")
+    _check_uv_orientation(max(base_grp.prims(), key=lambda p: p.boundingBox().center()[0]), "3D Plate Right (+X)")
+    _check_uv_orientation(min(base_grp.prims(), key=lambda p: p.boundingBox().center()[0]), "3D Plate Left (-X)")
+    _check_uv_orientation(max(stud_grp.prims(), key=lambda p: p.boundingBox().center()[1]), "Stud Top Cap (+Y)")
+
+    # Verify stud UV aligns seamlessly with plate UV (u increases with +X, v increases with -Z)
+    plate_x = geo_uv.floatAttribValue("plate_x")
+    plate_z = geo_uv.floatAttribValue("plate_z")
+    top_stud = max(stud_grp.prims(), key=lambda p: p.boundingBox().center()[1])
+    for vtx in top_stud.vertices():
+        pos = vtx.point().position()
+        uv = vtx.attribValue("uv")
+        exp_u = (pos[0] + 0.5 * plate_x) / plate_x
+        exp_v = (0.5 * plate_z - pos[2]) / plate_z
+        _assert(_approx(uv[0], exp_u, 1e-4) and _approx(uv[1], exp_v, 1e-4), f"Stud UV mismatch: got {uv[:2]}, expected ({exp_u}, {exp_v})")
+
+    # Flat Plane UV check
+    node.parm("plate_type").set(1)
+    geo_flat_uv = node.geometry()
+    _check_uv_orientation(geo_flat_uv.findPrimGroup("plane_base").prims()[0], "Flat Plane (+Y)")
+
+    # Vertical XY Plane (+Z normal) UV check
+    node.parm("plate_type").set(0)
+    node.parm("orient_plane").set(1)
+    geo_xy_uv = node.geometry()
+    xy_base = geo_xy_uv.findPrimGroup("plane_base")
+    _check_uv_orientation(max(xy_base.prims(), key=lambda p: p.boundingBox().center()[2]), "XY Plane Front (+Z)")
+    print("  PASS: All UV orientations verified non-mirrored (top, bottom, 4 sides, studs, flat plane, XY plane)!")
+
     geo_obj.destroy()
     print("==================================================================")
-    print("ALL 9 VERIFICATION TESTS PASSED FOR Sop/lego_plane!")
+    print("ALL 10 VERIFICATION TESTS PASSED FOR Sop/lego_plane!")
     print("==================================================================")
 
 
