@@ -1,0 +1,31 @@
+# Houdini temporary & backup files
+*.hip*.bak*
+*.hip*~
+*.hip*.lock
+*.hiplc*.bak*
+*.hipnc*.bak*
+crash.*
+hserver.log
+otls/backup/
+**/backup/
+
+# Geometry and Simulation Caches
+*.bgeo
+*.bgeo.sc
+*.sim
+*.sim.sc
+*.vdb
+*.geo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
